@@ -27,7 +27,7 @@ export async function removeUploadedPhoto(url){const prefix=SUPABASE_URL+'/stora
 
 
 // Pedidos são privados. Escrita ocorre somente por funções transacionais do banco.
-export async function listOrders(offset=0){return request('/rest/v1/ioio_orders?select=*,ioio_order_items(*)&order=created_at.desc,id.desc&limit=50&offset='+Math.max(0,Math.trunc(offset)),{},await token());}
+export async function listOrders(offset=0){const tail='&order=created_at.desc,id.desc&limit=50&offset='+Math.max(0,Math.trunc(offset));const t=await token();try{return await request('/rest/v1/ioio_orders?select=*,ioio_order_items(*),ioio_payments(id,amount_cents,voided_at)'+tail,{},t);}catch(e){if(e.status!==404&&e.code!=='PGRST200')throw e;return request('/rest/v1/ioio_orders?select=*,ioio_order_items(*)'+tail,{},t);}}
 export async function createOrder(values){return request('/rest/v1/rpc/ioio_create_order',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(values)},await token());}
 export async function transitionOrder(id,action){return request('/rest/v1/rpc/ioio_transition_order',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({p_order_id:id,p_action:action})},await token());}
 
@@ -39,3 +39,12 @@ export async function fetchSalesSummary(range,signal){const dates=`&completed_at
  loadReportPages('/rest/v1/ioio_orders?select=id,status,ioio_order_items(quantity)&status=eq.reserved&order=id.asc',signal),
  loadReportPages('/rest/v1/ioio_products?select=id,status,stock&status=eq.available&stock=gt.0&order=id.asc',signal)
  ]);return {sales,reservations,products};}
+
+
+export async function listOrderPayments(id){return loadReportPages('/rest/v1/ioio_payments?select=*&order_id=eq.'+encodeURIComponent(id)+'&order=created_at.asc,id.asc');}
+export async function recordPayment(values){return request('/rest/v1/rpc/ioio_record_payment',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(values)},await token());}
+export async function voidPayment(id,reason){return request('/rest/v1/rpc/ioio_void_payment',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({p_payment_id:id,p_reason:reason})},await token());}
+export async function fetchPaymentSummary(range,signal){const [receipts,orders]=await Promise.all([
+ loadReportPages('/rest/v1/ioio_payments?select=id,amount_cents,method,received_on,voided_at&voided_at=is.null&received_on=gte.'+encodeURIComponent(range.from)+'&received_on=lte.'+encodeURIComponent(range.to)+'&order=received_on.asc,id.asc',signal),
+ loadReportPages('/rest/v1/ioio_orders?select=id,status,total_cents,ioio_payments(id,amount_cents,voided_at)&status=eq.completed&order=id.asc',signal)
+ ]);return {receipts,orders};}

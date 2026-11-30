@@ -132,3 +132,45 @@ não um fechamento contábil; movimentações durante a consulta podem exigir at
 Os testes do resumo verificam virada de dia em UTC/São Paulo, último dia do
 período, datas inválidas, preços históricos, situações excluídas, reservas e estoque
 atuais, relatório vazio, mais de uma página e falhas de leitura.
+
+
+## Recebimentos e saldo a receber
+
+**Ativação:** execute [supabase/04_payments.sql](supabase/04_payments.sql) no SQL Editor.
+A migração não altera estoque, pedidos ou recebimentos antigos. Vendas existentes
+começam sem recebimentos registrados; informe os valores reais manualmente.
+
+- Abra um pedido **Vendido** e use Registrar recebimento. Informe valor, forma
+  (Pix, dinheiro ou cartão), data e observação opcional. O registro pode ser parcial.
+- O saldo e as situações Não pago, Parcialmente pago e Pago são calculados a partir
+  dos lançamentos válidos. O banco impede valor acima do saldo, datas futuras e
+  duplicação da mesma requisição. O status da venda permanece separado do pagamento.
+- Esta versão registra pagamentos somente depois de confirmar a venda. Não aceita
+  sinal financeiro em pedidos pendentes/reservados. Isso mantém o cancelamento das
+  reservas separado de dinheiro recebido, enquanto não existe fluxo de devolução.
+- Corrigir lançamento é para registro feito por engano: exige motivo, preserva
+  o histórico e reabre o saldo. Não é estorno bancário ou devolução ao cliente.
+- O site não efetua cobranças ou transferências, não consulta extratos nem confirma
+  recebimentos automaticamente. Cartão registra o valor bruto, sem cálculo de taxas
+  ou conciliação dos repasses. Frete, lucro, custos e devoluções ficam fora desta etapa.
+- Não há baixa adicional no estoque ao registrar ou corrigir recebimentos.
+
+No Resumo, Recebimentos registrados no período usa a data informada no lançamento
+(received_on), com os mesmos filtros de data. Pix, dinheiro e cartão aparecem
+separados. A receber é o saldo atual de todas as vendas confirmadas, abatidos todos
+os recebimentos válidos, independentemente do período selecionado. Os valores
+não representam saldo bancário ou lucro. Anular um registro incorreto também
+corrige os totais históricos correspondentes à data desse registro.
+
+Os registros financeiros são privados: leitura apenas para administradores e
+escrita somente pelas funções ioio_record_payment e ioio_void_payment. As funções
+validam o administrador e bloqueiam a linha do pedido antes de calcular o saldo.
+Tentar registrar dois recebimentos acima do total resulta em erro, sem gravação
+parcial. O UUID de cada lançamento evita duplicações por repetição da requisição.
+
+Validação após instalar: venda de R$ 200,00; registrar R$ 50,00 via Pix (saldo
+R$ 150,00, Parcialmente pago), depois R$ 150,00 via dinheiro (saldo zero, Pago).
+Confira que o estoque permaneceu igual antes/depois desses lançamentos. Corrigir
+um registro incorreto deve manter a venda e recalcular o saldo, com motivo visível.
+Os testes de banco usam PostgreSQL local/PGlite; validação autenticada na instância
+real fica pendente até o responsável instalar a migração e usar o painel.

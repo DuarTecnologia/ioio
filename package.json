@@ -3,7 +3,7 @@
   "type": "module",
   "scripts": {
     "test": "node --test tests/*.test.js",
-    "test:db": "node --test tests/orders.database.mjs"
+    "test:db": "node --test tests/*.database.mjs"
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.6.1"
