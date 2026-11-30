@@ -6,7 +6,7 @@ declare
   admin_email text := 'SUBSTITUA_PELO_EMAIL_DO_ADMIN';
   admin_id uuid;
 begin
-  if admin_email = 'SUBSTITUA_PELO_EMAIL_DO_ADMIN' then
+  if position('@' in admin_email) = 0 then
     raise exception 'Substitua o e-mail antes de executar.';
   end if;
   select id into admin_id from auth.users where lower(email) = lower(btrim(admin_email));

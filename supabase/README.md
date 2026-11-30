@@ -11,7 +11,7 @@ Preço é armazenado em centavos (R$ 59,90 = 5990).
 Produtos novos ficam em rascunho e não aparecem para visitantes.
 Somente administradores autorizados podem alterar produtos ou fotos.
 Fotos no bucket são públicas, mesmo se a peça ainda estiver em rascunho.
-O script não cria pedidos nem reservas automáticas; o carrinho será uma seleção
+O script não cria pedidos nem reservas automáticas; o carrinho é uma seleção
 para consulta no WhatsApp, com disponibilidade revalidada antes de abrir a conversa.
 
 ## 2. Administrador
@@ -30,8 +30,10 @@ Usuários comuns não podem editar ioio_admins ou promover a própria conta.
 - Disponível exige estoque positivo. Reservado/vendido exige estoque zero.
 - Depois da integração: testar cadastro, publicação, filtros e carrinho em outro navegador.
 
-## Estado desta etapa
-Scripts preparados no GitHub. Aplicação remota ainda depende da execução no
-SQL Editor. Painel e carrinho ainda não foram implementados ou publicados.
+## Integração
+Painel em ../admin.html e vitrine em ../index.html, conectados por config.js.
+O responsável confirmou a execução do schema e a autorização do administrador.
+O acesso anônimo ao catálogo foi verificado. Valide login, cadastro e upload
+com o administrador usando sua senha localmente.
 A chave publishable identifica a aplicação; não substitui as regras de acesso.
 Nunca usar secret key ou service_role no frontend.
