@@ -1,6 +1,6 @@
 import {paymentBalance} from './payment-core.js';
-import {showPayments,resetPayments,paymentsBusy} from './payments.js';
-import {listOrders,listAdminProducts,createOrder,transitionOrder} from './api.js?v=20261130-payments';
+import {showPayments,resetPayments,paymentsBusy} from './payments.js?v=20261130-excel';
+import {listOrders,listAdminProducts,createOrder,transitionOrder} from './api.js?v=20261130-excel';
 import {money,escapeHtml as esc} from './core.js';
 import {ORDER_LABELS,orderCode,orderActions,orderDraft,orderContact} from './order-core.js';
 const $=id=>document.getElementById(id);let mounted=false,orders=[],products=[],selected=[],draftId=null,busy=false,dirty=false,hasMore=false,onStockChanged=async()=>{},generation=0;
@@ -28,5 +28,6 @@ async function newOrder(){if(busy)return;const run=generation;busy=true;$('order
 function closeEditor(){if(busy)return;if(dirty&&!confirm('Descartar este pedido ainda não salvo?'))return;dirty=false;$('order-editor').close();}
 function renderItems(){const byId=new Map(products.map(p=>[p.id,p]));$('order-items').innerHTML=selected.map(i=>{const p=byId.get(i.product_id);return `<tr><td>${esc(p.name)}<br><small>${esc(p.size)}</small></td><td><input type="number" min="1" max="${p.stock}" step="1" value="${i.quantity}" data-quantity="${p.id}" aria-label="Quantidade de ${esc(p.name)}"></td><td>${money(p.price_cents*i.quantity)}</td><td><button type="button" class="admin-btn secondary" data-order-remove="${p.id}">Remover</button></td></tr>`;}).join('')||'<tr><td colspan="4">Adicione as peças combinadas com o cliente.</td></tr>';$('order-estimate').textContent='Total estimado das peças: '+money(selected.reduce((sum,i)=>sum+(byId.get(i.product_id)?.price_cents||0)*i.quantity,0));}
 async function submitOrder(e){e.preventDefault();if(busy)return;let contact,draft;try{contact=orderContact($('order-customer').value,$('order-phone').value,$('order-notes').value);draft=orderDraft(selected,products);}catch(e){editorMessage(e.message,true);return;}busy=true;const controls=[...$('order-form').elements];controls.forEach(c=>c.disabled=true);$('order-close').disabled=true;const run=generation;editorMessage('Registrando pedido…');try{const id=await createOrder({p_order_id:draftId,p_customer_name:contact.name,p_customer_phone:contact.phone,p_notes:contact.notes,p_items:draft.lines});if(run!==generation)return;dirty=false;$('order-editor').close();const loaded=await reload();if(run!==generation)return;if(loaded)openOrder(id);message(loaded?'Pedido pendente registrado. Use Reservar unidades ou Confirmar venda quando combinado com o cliente.':'Pedido registrado. Clique em Atualizar para consultar os detalhes.',!loaded);}catch(e){if(run!==generation)return;editorMessage(e.message+' Se houve falha de conexão, confira a lista de pedidos antes de reenviar. O mesmo cadastro não gera pedidos duplicados.',true);}finally{busy=false;controls.forEach(c=>c.disabled=false);$('order-close').disabled=false;}}
+
 
 

@@ -1,5 +1,5 @@
 import {summarizePayments} from './payment-core.js';
-import {fetchSalesSummary,fetchPaymentSummary,requireAdmin} from './api.js?v=20261130-payments';
+import {fetchSalesSummary,fetchPaymentSummary,requireAdmin} from './api.js?v=20261130-excel';
 import {money,escapeHtml as esc} from './core.js';
 import {presetRange,reportRange,summarizeSales,REPORT_TIME_ZONE} from './summary-core.js';
 const $=id=>document.getElementById(id);let mounted=false,controller=null,generation=0;
@@ -14,3 +14,4 @@ async function load(){let range;try{if($('summary-period').value!=='custom')appl
 
 
 async function loadFinancial(range,signal,run){$('financial-feedback').textContent='Consultando recebimentos…';try{const data=await fetchPaymentSummary(range,signal);if(run!==generation)return;const result=summarizePayments(data.receipts,data.orders,range);$('financial-received').textContent=money(result.received);$('financial-count').textContent=result.count+' lançamento(s) válido(s)';for(const method of ['pix','cash','card'])$('financial-'+method).textContent=money(result.methods[method]);$('financial-outstanding').textContent=money(result.outstanding);$('financial-unpaid-orders').textContent=String(result.unpaidOrders);$('financial-feedback').textContent='Recebimentos atualizados.';$('financial-feedback').className='message success';}catch(e){if(run!==generation)return;clearFinancial();$('financial-feedback').textContent=(e.status===404||e.code==='PGRST200')?'Ative os recebimentos executando supabase/04_payments.sql no SQL Editor. Os indicadores de vendas continuam disponíveis.':e.message||'Não foi possível carregar os recebimentos. Atualize o resumo.';$('financial-feedback').className='message error';}}
+

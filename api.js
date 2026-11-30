@@ -48,3 +48,11 @@ export async function fetchPaymentSummary(range,signal){const [receipts,orders]=
  loadReportPages('/rest/v1/ioio_payments?select=id,amount_cents,method,received_on,voided_at&voided_at=is.null&received_on=gte.'+encodeURIComponent(range.from)+'&received_on=lte.'+encodeURIComponent(range.to)+'&order=received_on.asc,id.asc',signal),
  loadReportPages('/rest/v1/ioio_orders?select=id,status,total_cents,ioio_payments(id,amount_cents,voided_at)&status=eq.completed&order=id.asc',signal)
  ]);return {receipts,orders};}
+
+
+export async function fetchExportData(range,signal){const fields='id,customer_name,customer_phone,notes,status,total_cents,created_at,completed_at,ioio_order_items(*),ioio_payments(id,amount_cents,voided_at)';const [orders,sales,receipts,balances]=await Promise.all([
+ loadReportPages('/rest/v1/ioio_orders?select='+fields+'&created_at=gte.'+encodeURIComponent(range.start)+'&created_at=lt.'+encodeURIComponent(range.end)+'&order=created_at.asc,id.asc',signal),
+ loadReportPages('/rest/v1/ioio_orders?select='+fields+'&status=eq.completed&completed_at=gte.'+encodeURIComponent(range.start)+'&completed_at=lt.'+encodeURIComponent(range.end)+'&order=completed_at.asc,id.asc',signal),
+ loadReportPages('/rest/v1/ioio_payments?select=*,ioio_orders(customer_name,customer_phone)&received_on=gte.'+encodeURIComponent(range.from)+'&received_on=lte.'+encodeURIComponent(range.to)+'&order=received_on.asc,id.asc',signal),
+ loadReportPages('/rest/v1/ioio_orders?select=id,customer_name,customer_phone,status,total_cents,completed_at,ioio_payments(id,amount_cents,voided_at)&status=eq.completed&order=id.asc',signal)
+ ]);return {orders,sales,receipts,balances};}

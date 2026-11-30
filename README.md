@@ -174,3 +174,39 @@ Confira que o estoque permaneceu igual antes/depois desses lançamentos. Corrigi
 um registro incorreto deve manter a venda e recalcular o saldo, com motivo visível.
 Os testes de banco usam PostgreSQL local/PGlite; validação autenticada na instância
 real fica pendente até o responsável instalar a migração e usar o painel.
+
+
+## Exportação para Excel
+
+Em Administração > Resumo, escolha o período e clique em Gerar Excel do período.
+Depois toque em Baixar Excel (.xlsx). O link permanece disponível para o download
+no celular e computador. Alterar o período ou sair do painel remove o link anterior.
+Não é necessário executar novo SQL ou conceder novas permissões.
+
+O arquivo é produzido localmente no navegador, sem enviar os dados a um serviço
+externo. A leitura continua restrita ao administrador autenticado. Nomes e contatos
+incluídos no arquivo devem ser guardados pela loja. A exportação não altera estoque,
+pedidos nem recebimentos e não gera cópia automática fora do dispositivo.
+
+Abas:
+- Resumo: critérios de datas, valor vendido, recebimentos válidos e saldo atual.
+- Pedidos: pedidos criados no período, em qualquer situação.
+- Vendas: pedidos com venda confirmada no período, mesmo criados anteriormente.
+- Itens: peças dos pedidos presentes nas duas abas, com indicação do recorte.
+- Recebimentos: lançamentos pela data de recebimento, incluindo anulados para auditoria.
+  A coluna Valor válido é zero nos anulados e permite totalizar os registros ativos.
+- A receber: saldo atual de todas as vendas, independentemente do período.
+
+Recebido acumulado e Saldo atual são posições no momento da consulta, não saldos
+históricos do último dia selecionado. Vendas e recebimentos usam datas diferentes,
+conforme indicado no arquivo. O horário de referência é São Paulo. As consultas
+buscam todas as páginas necessárias, não somente as linhas carregadas na tela.
+Os valores não incluem frete, custos, lucro, taxas ou conciliação bancária.
+
+O XLSX utiliza OOXML e ZIP sem compressão, sem dependência de CDN. Valores monetários
+são números com formato em reais. Telefones e nomes ficam como texto, preservando
+zeros e impedindo que um nome iniciado com = seja interpretado como fórmula. Abas
+têm cabeçalhos destacados, filtros (exceto Resumo) e a primeira linha congelada.
+Os limites de precisão numérica, tamanho de textos e linhas do Excel são validados.
+Testes verificam paginação, recortes, anulados, células numéricas e texto literal;
+um arquivo de teste também foi reaberto por leitor XLSX independente (openpyxl).
