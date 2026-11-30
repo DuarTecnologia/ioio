@@ -30,3 +30,12 @@ export async function removeUploadedPhoto(url){const prefix=SUPABASE_URL+'/stora
 export async function listOrders(offset=0){return request('/rest/v1/ioio_orders?select=*,ioio_order_items(*)&order=created_at.desc,id.desc&limit=50&offset='+Math.max(0,Math.trunc(offset)),{},await token());}
 export async function createOrder(values){return request('/rest/v1/rpc/ioio_create_order',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(values)},await token());}
 export async function transitionOrder(id,action){return request('/rest/v1/rpc/ioio_transition_order',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({p_order_id:id,p_action:action})},await token());}
+
+
+// Relatórios leem todas as páginas; não usam a listagem parcial da aba Pedidos.
+export async function loadReportPages(path,signal){const pageSize=100,rows=new Map();let offset=0;for(;;){const page=await request(path+`&limit=${pageSize}&offset=${offset}`,{signal},await token());if(!Array.isArray(page))throw new Error('Não foi possível carregar os dados do resumo.');for(const row of page)rows.set(row.id,row);if(page.length<pageSize)return [...rows.values()];offset+=page.length;}}
+export async function fetchSalesSummary(range,signal){const dates=`&completed_at=gte.${encodeURIComponent(range.start)}&completed_at=lt.${encodeURIComponent(range.end)}`;const fields='id,status,total_cents,completed_at,ioio_order_items(product_id,product_name,product_size,quantity,unit_price_cents)';const [sales,reservations,products]=await Promise.all([
+ loadReportPages('/rest/v1/ioio_orders?select='+fields+'&status=eq.completed'+dates+'&order=completed_at.asc,id.asc',signal),
+ loadReportPages('/rest/v1/ioio_orders?select=id,status,ioio_order_items(quantity)&status=eq.reserved&order=id.asc',signal),
+ loadReportPages('/rest/v1/ioio_products?select=id,status,stock&status=eq.available&stock=gt.0&order=id.asc',signal)
+ ]);return {sales,reservations,products};}

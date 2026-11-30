@@ -105,3 +105,30 @@ Valide após instalar: pendente (estoque igual), reserva parcial, venda de reser
 (sem segunda baixa), cancelamento de reserva (reposição), falta de estoque e
 usuário não administrador. Os testes usam dados fictícios exclusivamente no banco
 local e não cadastram clientes ou pedidos de teste no Supabase de produção.
+
+
+## Resumo de vendas
+
+Em Administração > Resumo, escolha Hoje, Mês atual ou datas personalizadas e
+clique em Atualizar resumo. Não é necessário instalar uma nova migração: o resumo
+utiliza as tabelas de pedidos existentes e as permissões do administrador.
+
+- Vendas: somente pedidos Vendidos, filtrados pela data de confirmação
+  (completed_at), no fuso America/Sao_Paulo. A data final inclui o dia inteiro.
+- Valor das vendas: soma dos totais registrados nos pedidos. Não representa
+  pagamento recebido, faturamento fiscal, lucro ou saldo em caixa. Não inclui frete.
+- Unidades vendidas: soma das quantidades; valor médio: total dividido pelos pedidos.
+- Mais vendidos: até dez peças por unidades, com desempate pelo valor vendido.
+  Usa IDs dos produtos e os preços históricos dos itens, não o preço atual da vitrine.
+- Reservas abertas e estoque disponível: situação atual de todos os períodos.
+  Disponível inclui peças ocultas com saldo positivo e não inclui rascunhos.
+
+O resumo busca todas as páginas necessárias, sem se limitar aos 50 pedidos
+carregados na aba Pedidos. As consultas leem somente campos necessários, sem
+trazer nomes ou contatos de clientes. Há horário da última consulta; use Atualizar
+após movimentações de pedidos ou estoque. Os números são consultas operacionais,
+não um fechamento contábil; movimentações durante a consulta podem exigir atualização.
+
+Os testes do resumo verificam virada de dia em UTC/São Paulo, último dia do
+período, datas inválidas, preços históricos, situações excluídas, reservas e estoque
+atuais, relatório vazio, mais de uma página e falhas de leitura.
