@@ -1,0 +1,26 @@
+import {SUPABASE_URL,SUPABASE_KEY} from './config.js';
+const SESSION_KEY='ioio-admin-session';
+let session=null; let refreshing=null;
+try { session=JSON.parse(sessionStorage.getItem(SESSION_KEY)||'null'); } catch {}
+function remember(value) { session=value; try { value?sessionStorage.setItem(SESSION_KEY,JSON.stringify(value)):sessionStorage.removeItem(SESSION_KEY); } catch {} }
+async function request(path,options={},token=null) {
+  const response=await fetch(SUPABASE_URL+path,{...options,signal:options.signal||AbortSignal.timeout(20000),headers:{apikey:SUPABASE_KEY,...(token?{Authorization:`Bearer ${token}`} : {}),...options.headers}});
+  const text=await response.text(); let data; try{data=text?JSON.parse(text):null;}catch{data=null;}
+  if(!response.ok){const error=new Error(response.status===401?'Sessão expirada ou credenciais inválidas.':response.status===403?'Você não tem permissão para esta operação.':data?.message||data?.msg||data?.error_description||'Não foi possível concluir. Tente novamente.');error.status=response.status;throw error;}
+  return data;
+}
+async function token() {
+  if(!session?.access_token) throw new Error('Entre novamente no painel.');
+  if(session.expires_at>Date.now()/1000+60) return session.access_token;
+  if(!refreshing) refreshing=request('/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({refresh_token:session.refresh_token})}).then(s=>{remember({...s,expires_at:Date.now()/1000+s.expires_in});return s.access_token;}).catch(e=>{remember(null);throw e;}).finally(()=>{refreshing=null;});
+  return refreshing;
+}
+export async function login(email,password){const s=await request('/auth/v1/token?grant_type=password',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password})});remember({...s,expires_at:Date.now()/1000+s.expires_in});}
+export async function logout(){try{if(session)await request('/auth/v1/logout',{method:'POST'},await token());}finally{remember(null);}}
+export async function requireAdmin(){const t=await token();const user=await request('/auth/v1/user',{},t);const rows=await request('/rest/v1/ioio_admins?select=user_id&user_id=eq.'+encodeURIComponent(user.id),{},t);if(!rows?.length){await logout();throw new Error('Este usuário não está autorizado como administrador.');}return user;}
+export function listProducts(){return request('/rest/v1/ioio_products?select=*&is_published=eq.true&order=featured.desc,created_at.desc');}
+export async function listAdminProducts(){return request('/rest/v1/ioio_products?select=*&order=created_at.desc',{},await token());}
+export async function saveProduct(id,values){return request('/rest/v1/ioio_products'+(id?'?id=eq.'+encodeURIComponent(id):''),{method:id?'PATCH':'POST',headers:{'Content-Type':'application/json',Prefer:'return=representation'},body:JSON.stringify(values)},await token());}
+export async function deleteProduct(id){return request('/rest/v1/ioio_products?id=eq.'+encodeURIComponent(id),{method:'DELETE',headers:{Prefer:'return=representation'}},await token());}
+export async function uploadPhoto(file){const ext={'image/jpeg':'jpg','image/png':'png','image/webp':'webp'}[file.type];if(!ext||file.size>5242880)throw new Error('Use JPG, PNG ou WebP de até 5 MB.');const path=crypto.randomUUID()+'.'+ext;await request('/storage/v1/object/ioio-products/'+path,{method:'POST',headers:{'Content-Type':file.type,'x-upsert':'false'},body:file},await token());return SUPABASE_URL+'/storage/v1/object/public/ioio-products/'+path;}
+export async function removeUploadedPhoto(url){const prefix=SUPABASE_URL+'/storage/v1/object/public/ioio-products/';if(!url.startsWith(prefix))return;await request('/storage/v1/object/ioio-products',{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({prefixes:[url.slice(prefix.length)]})},await token());}
