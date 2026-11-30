@@ -28,9 +28,9 @@ quando a situação passa para Reservado ou Vendido.
 
 A sacola persiste no navegador. Na finalização, o site relê disponibilidade,
 quantidade e preço e solicita nova conferência se algo mudar. Depois prepara o
-link do WhatsApp; o visitante confirma o envio lá. Não há cobrança, pedido salvo,
-reserva automática nem garantia de estoque durante a conversa. Frete e pagamento
-são combinados com a loja. O administrador precisa atualizar o estoque manualmente.
+link do WhatsApp; o visitante confirma o envio lá. A conversa não registra um pedido nem reserva estoque automaticamente. Após o atendimento,
+a loja registra o pedido na aba Pedidos e usa as ações de reserva e venda.
+Frete e pagamento continuam sendo combinados com a loja.
 
 ## Fotos
 
@@ -45,7 +45,9 @@ podem ser removidos manualmente no Supabase Storage.
 via `file://`. No GitHub Pages, use a branch `main` e a pasta raiz. Todos os arquivos
 HTML, JS e CSS precisam estar publicados juntos. Não é mais um HTML autossuficiente.
 
-Requer Node 20+ somente para `npm test` (sem instalar dependências).
+Requer Node 20+ para `npm test` (testes de interface lógica, sem dependências).
+Para os testes de banco PostgreSQL local: `npm install` e `npm run test:db`.
+A dependência PGlite é apenas de desenvolvimento; não é carregada no site.
 Scripts de banco e permissões: [supabase/README.md](supabase/README.md).
 A sessão administrativa fica na aba (sessionStorage) e renova o token quando preciso.
 
@@ -64,3 +66,42 @@ da implementação. Login real, escrita autenticada e upload precisam de valida�
 com o administrador, cuja senha não foi fornecida. Testes automatizados cobrem
 moeda, segurança da renderização, reconciliação da sacola, sessão e requisições
 usando respostas simuladas, sem gravar peças fictícias no banco.
+
+
+## Gestão de pedidos
+
+**Ativação:** execute [supabase/03_orders.sql](supabase/03_orders.sql) no SQL Editor
+do projeto já configurado. A instalação não movimenta o estoque existente.
+Sem a migração, o Acervo continua funcionando; a aba Pedidos mostra como ativá-la.
+
+1. Em Administração > Pedidos > Novo pedido, preencha nome, telefone opcional e peças.
+2. Salve o pedido pendente. O banco registra os preços atuais; preços do navegador
+   não são aceitos como fonte de verdade. O pedido ainda não retira estoque.
+3. Reservar unidades retira o saldo do estoque disponível, em uma transação.
+4. Confirmar venda de uma reserva não retira novamente. Também é possível confirmar
+   diretamente um pedido pendente, descontando uma única vez.
+5. Cancelar pendente não altera saldo. Cancelar reservado devolve as unidades uma vez.
+6. Vendidos e cancelados são finais. Devolução de venda concluída não faz parte deste fluxo.
+
+O estoque mostrado no Acervo é o **disponível**, já descontadas as reservas.
+Não desconte novamente esse saldo manualmente ao vender um pedido. Se quiser
+separar unidades, use um pedido reservado em vez de marcar toda a peça como Reservada.
+Com saldo zero, a peça fica Reservada enquanto há outra reserva aberta; depois
+da última venda, fica Vendida. Os campos de publicação continuam sendo respeitados.
+
+Os pedidos e contatos são privados: apenas administradores autorizados leem.
+A API não permite editar diretamente as tabelas de pedidos. As funções verificam
+a associação do usuário, bloqueiam as linhas de estoque em ordem consistente e
+revertem a operação inteira se faltar uma peça. Ações repetidas não duplicam a baixa.
+Os testes locais cobrem permissões, falhas e transições; concorrência entre múltiplas
+conexões em produção deve ser validada após instalar a migração.
+Produtos associados a pedidos não podem ser excluídos, para preservar o histórico.
+Oculte esses produtos na vitrine quando necessário. Fotos permanecem no Storage.
+
+A listagem carrega 50 pedidos por vez. Busca e filtros consideram os carregados;
+use Carregar mais pedidos para acessar os anteriores. Totais não incluem frete.
+
+Valide após instalar: pendente (estoque igual), reserva parcial, venda de reserva
+(sem segunda baixa), cancelamento de reserva (reposição), falta de estoque e
+usuário não administrador. Os testes usam dados fictícios exclusivamente no banco
+local e não cadastram clientes ou pedidos de teste no Supabase de produção.

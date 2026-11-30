@@ -37,3 +37,14 @@ O acesso anônimo ao catálogo foi verificado. Valide login, cadastro e upload
 com o administrador usando sua senha localmente.
 A chave publishable identifica a aplicação; não substitui as regras de acesso.
 Nunca usar secret key ou service_role no frontend.
+
+
+## 4. Pedidos e reservas
+Execute o arquivo inteiro 03_orders.sql no SQL Editor. Não reaplique o script de
+administrador para ativar esta etapa. Atualize o painel e abra a aba Pedidos.
+As tabelas ioio_orders e ioio_order_items são privadas e as alterações acontecem
+pelas funções ioio_create_order e ioio_transition_order. Somente administradores
+autorizados podem executá-las. Não é necessário trocar a chave pública.
+
+O script foi testado em PostgreSQL local via PGlite. A aplicação no Supabase
+ainda depende da execução pelo responsável e da validação no painel real.

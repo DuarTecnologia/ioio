@@ -6,7 +6,7 @@ function remember(value) { session=value; try { value?sessionStorage.setItem(SES
 async function request(path,options={},token=null) {
   const response=await fetch(SUPABASE_URL+path,{...options,signal:options.signal||AbortSignal.timeout(20000),headers:{apikey:SUPABASE_KEY,...(token?{Authorization:`Bearer ${token}`} : {}),...options.headers}});
   const text=await response.text(); let data; try{data=text?JSON.parse(text):null;}catch{data=null;}
-  if(!response.ok){const error=new Error(response.status===401?'Sessão expirada ou credenciais inválidas.':response.status===403?'Você não tem permissão para esta operação.':data?.message||data?.msg||data?.error_description||'Não foi possível concluir. Tente novamente.');error.status=response.status;throw error;}
+  if(!response.ok){const error=new Error(response.status===401?'Sessão expirada ou credenciais inválidas.':response.status===403?'Você não tem permissão para esta operação.':data?.message||data?.msg||data?.error_description||'Não foi possível concluir. Tente novamente.');error.status=response.status;error.code=data?.code;throw error;}
   return data;
 }
 async function token() {
@@ -21,6 +21,12 @@ export async function requireAdmin(){const t=await token();const user=await requ
 export function listProducts(){return request('/rest/v1/ioio_products?select=*&is_published=eq.true&order=featured.desc,created_at.desc');}
 export async function listAdminProducts(){return request('/rest/v1/ioio_products?select=*&order=created_at.desc',{},await token());}
 export async function saveProduct(id,values){return request('/rest/v1/ioio_products'+(id?'?id=eq.'+encodeURIComponent(id):''),{method:id?'PATCH':'POST',headers:{'Content-Type':'application/json',Prefer:'return=representation'},body:JSON.stringify(values)},await token());}
-export async function deleteProduct(id){return request('/rest/v1/ioio_products?id=eq.'+encodeURIComponent(id),{method:'DELETE',headers:{Prefer:'return=representation'}},await token());}
+export async function deleteProduct(id){try{return await request('/rest/v1/ioio_products?id=eq.'+encodeURIComponent(id),{method:'DELETE',headers:{Prefer:'return=representation'}},await token());}catch(e){if(e.code==='23503')throw new Error('Esta peça está vinculada a pedidos e não pode ser excluída. Desmarque Publicar na vitrine para ocultá-la.');throw e;}}
 export async function uploadPhoto(file){const ext={'image/jpeg':'jpg','image/png':'png','image/webp':'webp'}[file.type];if(!ext||file.size>5242880)throw new Error('Use JPG, PNG ou WebP de até 5 MB.');const path=crypto.randomUUID()+'.'+ext;await request('/storage/v1/object/ioio-products/'+path,{method:'POST',headers:{'Content-Type':file.type,'x-upsert':'false'},body:file},await token());return SUPABASE_URL+'/storage/v1/object/public/ioio-products/'+path;}
 export async function removeUploadedPhoto(url){const prefix=SUPABASE_URL+'/storage/v1/object/public/ioio-products/';if(!url.startsWith(prefix))return;await request('/storage/v1/object/ioio-products',{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({prefixes:[url.slice(prefix.length)]})},await token());}
+
+
+// Pedidos são privados. Escrita ocorre somente por funções transacionais do banco.
+export async function listOrders(offset=0){return request('/rest/v1/ioio_orders?select=*,ioio_order_items(*)&order=created_at.desc,id.desc&limit=50&offset='+Math.max(0,Math.trunc(offset)),{},await token());}
+export async function createOrder(values){return request('/rest/v1/rpc/ioio_create_order',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(values)},await token());}
+export async function transitionOrder(id,action){return request('/rest/v1/rpc/ioio_transition_order',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({p_order_id:id,p_action:action})},await token());}
